@@ -54,9 +54,9 @@ export async function creerServeur() {
     async deconnecter() { await client.auth.signOut({ scope: 'local' }); session = null; },
     voyages: () => lire(client.from('voyages').select('*').is('supprime_a', null)),
     async contenu(id) {
-      const [etapes, activites, reservations, documents, membres] = await Promise.all([...CONTENU, 'membres'].map(t => tout(t, id)));
+      const noms = [...CONTENU, 'membres'], lus = await Promise.all(noms.map(t => tout(t, id))), membres = lus.at(-1);
       const profils = membres.length ? await lire(client.from('profils').select('*').in('id', membres.map(m => m.profil))) : [];
-      return { etapes, activites, reservations, documents, membres, profils };
+      return { ...Object.fromEntries(noms.map((t, i) => [t, lus[i]])), profils };
     },
     async creer(table, ligne) {
       const { error, status } = await client.from(table).insert(ligne);

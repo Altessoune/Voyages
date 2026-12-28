@@ -44,7 +44,7 @@ function recevoirDepot(zone, c, reservation) {
   zone.addEventListener('drop', tenter(async ev => { if (!dedans(ev)) return; ev.preventDefault(); zone.classList.remove('survol'); await ajouter(c, [...ev.dataTransfer.files], reservation); }));
 }
 // Photos ramenées à une taille raisonnable ; les petits PNG (captures de QR codes) restent intacts.
-async function convertir(f) {
+export async function convertir(f) {
   const debut = new Uint8Array(await f.slice(0, 1024).arrayBuffer());
   if (String.fromCharCode(...debut).includes('%PDF-')) { if (f.size > MAX) throw new Error(`« ${f.name} » dépasse 10 Mo.`); return { type: 'application/pdf', octets: await f.arrayBuffer() }; }
   if (debut[0] === 0x89 && debut[1] === 0x50 && f.size < 1500000) return { type: 'image/png', octets: await f.arrayBuffer() };
@@ -77,24 +77,25 @@ async function editerDocument(c, d) {
   v.reservation ||= null;
   const ch = changements(d, v); if (Object.keys(ch).length) await app.donnees.modifier('documents', d.id, ch);
 }
-export async function ouvrirReservation(c, r) {
+// modele : valeurs proposées pour une nouvelle réservation. Rend l'identifiant si elle est créée.
+export async function ouvrirReservation(c, r, modele) {
   if (r && !c.ecrire) { location.hash = `#/v/${c.v.id}/documents`; return; }
-  const jour = c.v.debut, lieu = champLieu(r || {}, { nom: 'Adresse', proche: c.etapes.find(e => e.lat != null), choisirSurCarte });
+  const jour = c.v.debut, lieu = champLieu(r || modele || {}, { nom: 'Adresse', proche: c.etapes.find(e => e.lat != null), choisirSurCarte });
   const v = await formulaire(r ? 'Modifier la réservation' : 'Nouvelle réservation', [{ cle: 'type', nom: 'Type', type: 'liste', options: Object.entries(cal.TYPES).map(([k, [n]]) => [k, n]) }, { cle: 'titre', nom: 'Nom', requis: true, aide: 'Par exemple : Paris – Lisbonne, ou le nom de l’hôtel.' },
     { cle: 'debut', nom: 'Début', type: 'date', requis: true, demi: true }, { cle: 'heure_debut', nom: 'Heure locale', type: 'time', demi: true }, { cle: 'fin', nom: 'Fin', type: 'date', demi: true }, { cle: 'heure_fin', nom: 'Heure locale', type: 'time', demi: true },
-    { cle: 'reference', nom: 'Référence de réservation' }, lieu, { cle: 'note', nom: 'Notes', type: 'note' }], r || { type: 'vol', debut: jour },
+    { cle: 'reference', nom: 'Référence de réservation' }, lieu, { cle: 'note', nom: 'Notes', type: 'note' }], r || modele || { type: 'vol', debut: jour },
   { valider: r ? 'Enregistrer' : 'Ajouter la réservation', extra: r && (finir => h('button', { type: 'button', className: 'danger discret', onclick: () => finir('supprimer') }, 'Supprimer')), controle: v => v.fin && v.fin < v.debut ? 'La fin doit être après le début.' : v.heure_fin && !v.fin ? 'Indiquez aussi la date de fin.' : null });
   if (!v) return;
   if (v === 'supprimer') return effacer('reservations', r, `« ${r.titre} » supprimé. Ses documents restent dans « Autres documents ».`);
   v.fin ||= null;
-  if (!r) return app.donnees.creer('reservations', { id: crypto.randomUUID(), voyage: c.v.id, ...v });
+  if (!r) { const id = crypto.randomUUID(); await app.donnees.creer('reservations', { id, voyage: c.v.id, ...v }); return id; }
   const ch = changements(r, v); if (Object.keys(ch).length) await app.donnees.modifier('reservations', r.id, ch);
 }
 
 // ---------- Visionneuse ----------
 let lecteurPdf;
 const pdfjs = () => lecteurPdf ||= import('../vendor/pdfjs/pdf.min.mjs').then(m => { m.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdfjs/pdf.worker.min.mjs', import.meta.url).href; return m; });
-async function voir(c, d) {
+export async function voir(c, d) {
   const f = await app.base.un('fichiers', d.id) || await recuperer(d), v = $('visionneuse'), pages = h('div', { className: 'pages' });
   const nom = d.nom.replace(/[\\/:*?"<>|]/g, '-') + { 'application/pdf': '.pdf', 'image/png': '.png' , 'image/jpeg': '.jpg' }[f.type], fichier = new File([f.octets], nom, { type: f.type }), url = URL.createObjectURL(fichier);
   const partager = navigator.canShare?.({ files: [fichier] }) ? h('button', { onclick: tenter(async () => { try { await navigator.share({ files: [fichier] }); } catch (e) { if (e.name !== 'AbortError') throw e; } }) }, 'Partager') : h('a', { className: 'bouton', href: url, download: nom }, 'Enregistrer');

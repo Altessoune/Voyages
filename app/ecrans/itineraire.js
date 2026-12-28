@@ -6,18 +6,28 @@ import { ligne, modifierVoyage } from './voyages.js';
 import { choisirSurCarte } from './carte.js';
 import { ouvrirReservation } from './documents.js';
 import { panneauHorsLigne } from './compte.js';
+import { ouManger, peutManger } from './manger.js';
+import { aTrier } from './captures.js';
 import { etatSynchro, dessiner } from '../app.js';
+import { demanderMeteo, meteoDu, ciel } from '../services.js';
 
 let glisse = null;
 export const enDeplacement = () => !!glisse;
 
 export function teteVoyage(c) {
   return h('header', { className: 'tete-voyage' },
-    h('div', { className: 'tete' }, h('h1', {}, c.v.titre), etatSynchro(), c.ecrire && h('button', { className: 'rond', 'aria-label': 'Modifier le voyage', onclick: tenter(() => modifierVoyage(c)) }, icone('modifier'))),
+    h('div', { className: 'tete' }, h('a', { className: 'rond vers-voyages', href: '#/', 'aria-label': 'Mes voyages' }, icone('retour')), h('h1', {}, c.v.titre), etatSynchro(), c.ecrire && h('button', { className: 'rond', 'aria-label': 'Modifier le voyage', onclick: tenter(() => modifierVoyage(c)) }, icone('modifier'))),
     h('p', { className: 'dates' }, cal.periode(c.v.debut, c.v.fin), c.role === 'lecteur' && h('span', { className: 'badge' }, c.v.detache ? 'Plus partagé avec vous' : 'Lecture seule')));
 }
-export function ecranItineraire(c) {
-  const idees = cal.activitesDu(c.activites, null);
+function blocMeteo(c, j) {
+  const m = meteoDu(c, j);
+  if (!m) return null;
+  const { icone: i, nom } = ciel(m.code), max = Math.round(m.max), min = Math.round(m.min);
+  return h('p', { className: 'meteo' }, icone(i), h('span', {}, `${nom}, ${min} à ${max} °C${m.pluie >= 20 && ['pluie', 'orage', 'neige', 'nuage', 'eclaircies'].includes(i) ? `, risque de pluie ${m.pluie} %` : ''}`));
+}
+const creditMeteo = c => c.jours.some(j => meteoDu(c, j)) && h('p', { className: 'credit' }, h('small', {}, 'Météo : ', h('a', { href: 'https://open-meteo.com/', target: '_blank', rel: 'noopener' }, 'Open-Meteo.com')));
+function blocsProgramme(c) {
+  demanderMeteo(c);
   let etape = null;
   const blocs = [];
   for (const j of c.jours) {
@@ -26,10 +36,14 @@ export function ecranItineraire(c) {
     etape = e;
     blocs.push(blocJour(c, j, i));
   }
+  return [h('section', { className: 'programme' }, blocs), creditMeteo(c)];
+}
+export function ecranItineraire(c) {
+  const idees = cal.activitesDu(c.activites, null);
   return [teteVoyage(c), ligne(c), c.v.note && h('p', { className: 'note' }, c.v.note),
-    h('div', { className: 'actions' }, c.ecrire && h('button', { onclick: tenter(() => editerEtape(c)) }, icone('plus'), 'Étape'), c.ecrire && h('button', { onclick: tenter(() => ouvrirReservation(c)) }, icone('plus'), 'Réservation'), h('button', { onclick: tenter(() => panneauHorsLigne(c)) }, icone('telephone'), app.horsligne[c.v.id] ? 'Hors-ligne' : 'Préparer hors-ligne')),
+    h('div', { className: 'actions' }, c.ecrire && h('button', { onclick: tenter(() => editerEtape(c)) }, icone('plus'), 'Étape'), c.ecrire && h('button', { onclick: tenter(() => ouvrirReservation(c)) }, icone('plus'), 'Réservation'), c.ecrire && h('a', { className: 'bouton', href: `#/v/${c.v.id}/captures` }, icone('capture'), aTrier(c) ? `Captures : ${aTrier(c)} à trier` : 'Captures'), h('button', { onclick: tenter(() => panneauHorsLigne(c)) }, icone('telephone'), app.horsligne[c.v.id] ? 'Hors-ligne' : 'Préparer hors-ligne')),
     !c.etapes.length && c.ecrire && h('p', { className: 'avis' }, 'Commencez par vos étapes : chaque ville où vous dormez donne sa couleur aux jours et à la carte.'),
-    h('section', { className: 'programme' }, blocs),
+    blocsProgramme(c),
     h('section', { className: 'idees', 'data-jour': '' }, h('h2', {}, 'À voir'), h('p', {}, h('small', {}, c.ecrire ? 'Vos idées sans date. Glissez-les vers un jour avec la poignée.' : 'Les idées sans date.')), h('ol', {}, idees.map(a => rang(c, { activite: a, heure: '' }))), c.ecrire && ajout(c, null)),
   ];
 }
@@ -41,7 +55,7 @@ function blocJour(c, j, i) {
   const n = cal.ecart(c.v.debut, j) + 1, hors = j < c.v.debut || j > c.v.fin;
   return h('section', { className: 'jour ' + (i < 0 ? 'sans-etape' : 'c' + i % cal.COULEURS) + (j === cal.aujourdhui() ? ' courant' : ''), 'data-jour': j },
     h('h3', {}, h('span', { className: 'station' }), cal.jourLong(j), h('small', {}, hors ? 'hors des dates du voyage' : j === cal.aujourdhui() ? 'aujourd’hui' : 'jour ' + n)),
-    h('ol', {}, cal.programme(c.activites, c.reservations, j).map(x => rang(c, x))), c.ecrire && ajout(c, j));
+    blocMeteo(c, j), h('ol', {}, cal.programme(c.activites, c.reservations, j).map(x => rang(c, x))), h('div', { className: 'ajouts' }, c.ecrire && ajout(c, j), peutManger(c, j) && h('button', { className: 'ajout', 'aria-label': 'Où manger, ' + cal.jourLong(j), onclick: tenter(() => ouManger(c, j)) }, icone('couverts'), 'Où manger ?')));
 }
 const ajout = (c, j) => h('button', { className: 'ajout', onclick: tenter(() => editerActivite(c, null, j)) }, icone('plus'), j ? 'Ajouter une activité' : 'Ajouter une idée');
 function rang(c, x) {
@@ -121,18 +135,18 @@ export async function editerEtape(c, e) {
   if (!e) return app.donnees.creer('etapes', { id: crypto.randomUUID(), voyage: c.v.id, ...v });
   const ch = changements(e, v); if (Object.keys(ch).length) await app.donnees.modifier('etapes', e.id, ch);
 }
-export async function editerActivite(c, a, jour) {
+export async function editerActivite(c, a, jour, modele) {
   const e = c.etapes.find(e => e.lat != null && cal.etapeDuJour(c.etapes, a?.jour || jour)?.id === e.id) || c.etapes.find(e => e.lat != null);
-  const lieu = champLieu(a || {}, { proche: e, choisirSurCarte });
+  const lieu = champLieu(a || modele || {}, { proche: e, choisirSurCarte });
   const jours = [['', 'À voir, sans date'], ...c.jours.map(j => [j, cal.jourLong(j)])];
-  const v = await formulaire(a ? 'Modifier l’activité' : jour ? 'Nouvelle activité' : 'Nouvelle idée', [{ cle: 'titre', nom: 'Quoi', requis: true }, lieu, { cle: 'jour', nom: 'Jour', type: 'liste', options: jours, demi: true }, { cle: 'heure', nom: 'Heure (facultatif)', type: 'time', demi: true }, { cle: 'note', nom: 'Notes', type: 'note' }], a || { jour },
+  const v = await formulaire(a ? 'Modifier l’activité' : jour ? 'Nouvelle activité' : 'Nouvelle idée', [{ cle: 'titre', nom: 'Quoi', requis: true }, lieu, { cle: 'jour', nom: 'Jour', type: 'liste', options: jours, demi: true }, { cle: 'heure', nom: 'Heure (facultatif)', type: 'time', demi: true }, { cle: 'note', nom: 'Notes', type: 'note' }], a || modele || { jour },
     { valider: a ? 'Enregistrer' : 'Ajouter', extra: a && (finir => [supprimerBouton(finir), h('button', { type: 'button', className: 'discret', onclick: () => finir('monter') }, 'Monter'), h('button', { type: 'button', className: 'discret', onclick: () => finir('descendre') }, 'Descendre')]) });
   if (!v) return;
   if (v === 'supprimer') return effacer('activites', a, `« ${a.titre} » supprimé.`);
   if (v === 'monter' || v === 'descendre') return decaler(c, a, v === 'monter' ? -1 : 1);
   v.jour ||= null; if (!v.jour) v.heure = '';
   const voisins = cal.activitesDu(c.activites, v.jour).filter(x => x.id !== a?.id);
-  if (!a) return app.donnees.creer('activites', { id: crypto.randomUUID(), voyage: c.v.id, ...v, ordre: cal.ordrePourHeure(voisins, v.heure) });
+  if (!a) { await app.donnees.creer('activites', { id: crypto.randomUUID(), voyage: c.v.id, ...v, ordre: cal.ordrePourHeure(voisins, v.heure) }); return true; }
   const ch = changements(a, v);
   if ('jour' in ch || 'heure' in ch && v.heure) ch.ordre = cal.ordrePourHeure(voisins, v.heure);
   if (Object.keys(ch).length) await app.donnees.modifier('activites', a.id, ch);

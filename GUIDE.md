@@ -8,6 +8,7 @@ La partie 1 est faite depuis le 28 décembre 2026 ; elle reste ici pour mémoire
 2. Ouvrez **SQL Editor**. Collez et exécutez, dans cet ordre, une seule fois chacun :
    - `sql/schema.sql`
    - `sql/droits.sql` : le résultat affiche le **code de groupe**, à noter. Vos proches en auront besoin pour créer leur compte. Pour le revoir : `select valeur from interne.reglages where cle = 'code_groupe';`
+   - `sql/version-2.sql` (dépenses, bagages, captures) : le résultat doit être « Version 2 installée, avec les captures. »
 3. Collez et exécutez `sql/test-droits.sql`. Le résultat doit être « Tous les droits sont vérifiés. » En cas d'erreur, n'allez pas plus loin et envoyez-moi le message.
 4. **Authentication > Sign In / Providers** : désactivez « Confirm email ».
 5. Bouton **Connect** : relevez l'**adresse du projet** et la clé **publique** (`sb_publishable_…`, aussi dans **Settings > API Keys**). Ces deux valeurs peuvent m'être données. La clé `sb_secret_…`, jamais.
@@ -33,6 +34,17 @@ Organisation choisie : Altessoune. Adresse de l'application : **https://altessou
 - **Firefox** : dans un onglet.
 
 Avant de partir : « Préparer hors-ligne », puis ouvrir une fois l'application en mode avion.
+
+## Version 2
+
+- **Dépenses** : une seule devise pour les comptes, chaque dépense dans la devise payée. Le taux du jour est proposé et reste modifiable. Parts égales entre les personnes cochées.
+- **Où manger ?** : sous chaque jour de l'itinéraire. Propose les restaurants proches de l'activité qui précède le repas, avec cuisine, distance et horaires quand OpenStreetMap les connaît. Demande une connexion.
+- **Captures d'écran** : bouton « Captures » de l'itinéraire. Ajoutez-les depuis n'importe quel appareil ; l'ordinateur équipé d'Ollama les lit, puis chacun trie les propositions. Vérifiez les références, car l'IA peut se tromper d'un chiffre. La capture d'une réservation y reste jointe ; les autres sont supprimées une fois triées, et son fichier est effacé du service en ligne après 7 jours.
+  - Une seule fois, dans PowerShell sur cet ordinateur : `[Environment]::SetEnvironmentVariable('OLLAMA_ORIGINS', 'https://altessoune.github.io', 'User')`, puis quitter Ollama (icône près de l'horloge) et le relancer.
+  - Utiliser Edge ou Chrome, et accepter l'accès au réseau local. Après une première lecture réussie, les nouvelles captures sont lues dès l'ouverture de l'application.
+- **Voyageurs sans compte** : un prénom ajouté dans « Voyageurs » compte dans les dépenses et les bagages.
+- **Météo** : visible à partir de 15 jours avant chaque étape.
+- Pour une évolution qui touche la base, exécuter le fichier SQL **avant** de publier l'application.
 
 ## En cas de besoin
 

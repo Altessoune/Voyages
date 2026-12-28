@@ -1,9 +1,9 @@
 // Met l'application (jamais les voyages) en réserve pour qu'elle s'ouvre sans réseau.
 // Changer VERSION à chaque modification d'un fichier de ce dossier.
-const VERSION = 'voyages-app-1';
+const VERSION = 'voyages-app-2';
 const CARTE = 'voyages-carte'; // rempli par « Préparer hors-ligne », voir hors-ligne.js
-const FICHIERS = ['./', 'app.js', 'db.js', 'calendrier.js', 'donnees.js', 'sync.js', 'config.js', 'serveur.js', 'ui.js', 'etat.js', 'lieux.js', 'hors-ligne.js', 'styles.css', 'manifest.webmanifest',
-  'ecrans/voyages.js', 'ecrans/itineraire.js', 'ecrans/carte.js', 'ecrans/documents.js', 'ecrans/voyageurs.js', 'ecrans/compte.js', 'polices/overpass.woff2', 'icones/180.png', 'icones/192.png', 'icones/512.png',
+const FICHIERS = ['./', 'app.js', 'db.js', 'calendrier.js', 'donnees.js', 'sync.js', 'config.js', 'serveur.js', 'ui.js', 'etat.js', 'lieux.js', 'hors-ligne.js', 'argent.js', 'services.js', 'restaurants.js', 'ia.js', 'styles.css', 'manifest.webmanifest',
+  'ecrans/voyages.js', 'ecrans/itineraire.js', 'ecrans/carte.js', 'ecrans/documents.js', 'ecrans/voyageurs.js', 'ecrans/depenses.js', 'ecrans/bagages.js', 'ecrans/manger.js', 'ecrans/captures.js', 'ecrans/compte.js', 'polices/overpass.woff2', 'icones/180.png', 'icones/192.png', 'icones/512.png',
   'vendor/supabase/supabase.js', 'vendor/maplibre/maplibre-gl.css', 'vendor/maplibre/maplibre-gl.mjs', 'vendor/maplibre/maplibre-gl-worker.mjs',
   'vendor/pdfjs/pdf.min.mjs', 'vendor/pdfjs/pdf.worker.min.mjs', 'vendor/pdfjs/jbig2.wasm', 'vendor/pdfjs/openjpeg.wasm', 'vendor/pdfjs/qcms_bg.wasm'];
 self.addEventListener('install', e => e.waitUntil(caches.open(VERSION).then(c => c.addAll(FICHIERS.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

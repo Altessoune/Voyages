@@ -1,4 +1,4 @@
--- 2/3. Qui a le droit de faire quoi. À exécuter après schema.sql. Une seule fois.
+-- 2/4. Qui a le droit de faire quoi. À exécuter après schema.sql. Une seule fois.
 create function interne.role_dans(p_voyage uuid) returns text language sql stable security definer set search_path = '' as $$
   select role from public.membres where voyage = p_voyage and profil = auth.uid()
 $$;

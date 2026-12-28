@@ -39,7 +39,7 @@ export async function testerClient(ok) {
     eg('création déjà reçue : seules les valeurs repartent', [journal[1].m, journal[1].corps], ['PATCH', { nom: 'x', reservation: null }]);
     mode = 'vide'; eg('modification sans effet', await s.modifier('activites', D, { titre: 'x' }), false);
     mode = 'ok'; journal.length = 0; await s.contenu(V);
-    ok('Client : contenu du voyage', journal.length === 6 && journal.slice(0, 4).every(j => j.p.includes('voyage=eq.' + V) && j.p.includes('supprime_a=is.null')) && !journal[4].p.includes('supprime_a'), journal.map(j => j.p));
+    ok('Client : contenu du voyage', journal.length === 8 && journal.slice(0, 6).every(j => j.p.includes('voyage=eq.' + V) && j.p.includes('supprime_a=is.null')) && !journal[6].p.includes('supprime_a'), journal.map(j => j.p));
     journal.length = 0; await s.envoyerFichier(V, D, { octets: new Uint8Array(3).buffer, type: 'application/pdf' }); ok('Client : fichier déjà reçu accepté', journal[0].p.startsWith(`/storage/v1/object/documents/${V}/${D}`), journal);
     eg('lecture d’un fichier', (await s.lireFichier(V, D)).byteLength, 3);
     eg('invitation', await s.inviter(V, 'editeur'), 'ABCDEFGHJKLM'); eg('code expiré', (await genre(() => s.rejoindre('x'))).slice(0, 23), 'Code inconnu ou expiré.');

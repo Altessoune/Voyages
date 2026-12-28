@@ -162,3 +162,25 @@ progress { width: 100%; accent-color: var(--vert); }
 }
 @media (max-width: 420px) { .pied .principal { flex: 1 1 auto; } .programme { --heure: 46px; } .arret { grid-template-columns: 46px 25px 1fr auto; } }
 @media (prefers-reduced-motion: no-preference) { .arrivee .ligne:not(.vierge) { animation: tracer .6s ease-out; } @keyframes tracer { from { clip-path: inset(-10px 100% -10px -10px); } to { clip-path: inset(-10px -10px -10px -10px); } } }
+
+/* Version 2 : dépenses, bagages, météo */
+.meteo { padding-left: calc(var(--heure) + 36px); display: flex; align-items: center; gap: 7px; font-size: 15px; color: var(--sourd); } .meteo .icone { width: 19px; height: 19px; color: var(--encre); }
+.credit { margin-top: 14px; }
+.somme { margin-top: 20px; } .somme strong { display: block; font-size: clamp(38px, 11vw, 54px); font-weight: 800; letter-spacing: -.03em; line-height: 1.05; color: var(--encre); font-variant-numeric: tabular-nums; } .depasse, .doit { color: var(--rouge); } .recoit { color: var(--vert); }
+.troncons { display: flex; height: 11px; margin: 16px 0 12px; border-radius: 6px; overflow: hidden; gap: 2px; } .troncons span { background: var(--c); flex: 1 1 0; min-width: 4px; } .troncons .reste { background: var(--trait); }
+.legende { display: flex; flex-wrap: wrap; gap: 4px 20px; } .legende li { display: flex; align-items: center; gap: 7px; } .legende li::before { content: ''; width: 11px; height: 11px; border-radius: 50%; background: var(--c); } .legende b, .combien, .soldes b, .reglements b { font-variant-numeric: tabular-nums; }
+.soldes li, .reglements li { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin: 0; padding: 5px 0; } .soldes span, .reglements span { min-width: 0; overflow-wrap: anywhere; } .soldes b { text-align: right; } .bloc h3 { font-size: 17px; margin-top: 6px; } .reglements button { flex: none; }
+.depenses ul, .rayon ul { background: var(--feuille); border-radius: 10px; overflow: hidden; } .depenses li + li, .rayon li + li { border-top: 1px solid var(--trait); } .depenses .titre-section::first-letter { text-transform: uppercase; }
+.depense { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; background: none; border: 0; border-radius: 0; padding: 11px 14px; font-weight: 400; color: var(--texte); text-align: left; } button.depense:focus-visible { outline-offset: -3px; }
+.pastille { width: 13px; height: 13px; border-radius: 50%; background: var(--c); flex: none; } .quoi { flex: 1; min-width: 0; overflow-wrap: anywhere; } .quoi b, .quoi small, .combien b, .combien small { display: block; } .combien { text-align: right; white-space: nowrap; }
+.parts { border: 0; padding: 0; margin: 0; } .parts legend { font-weight: 600; font-size: 15px; padding: 0; margin-bottom: 4px; } .parts .case { align-items: center; min-height: 40px; } .parts .case label { font-weight: 400; font-size: 17px; flex: 1; padding: 8px 0; }
+.choix { margin-top: 18px; } .avancee { margin-top: 16px; display: grid; gap: 4px; }
+.rayon li { display: flex; align-items: center; gap: 12px; padding: 2px 4px 2px 14px; min-height: 50px; } .rayon li input { flex: none; } .rayon label { flex: 1; min-width: 0; padding: 11px 0; overflow-wrap: anywhere; cursor: pointer; } .rayon label small { display: block; } .rayon .fait label { color: var(--sourd); text-decoration: line-through; } .rayon .rond { color: var(--sourd); }
+.climat li { display: flex; align-items: center; gap: 12px; } .climat b, .climat small { display: block; } .climat .icone { width: 28px; height: 28px; color: var(--encre); } .climat .credit { margin: 0; }
+@media (max-width: 959.9px) { #menu .accueil { display: none; } #menu a { font-size: clamp(10.5px, 3vw, 12.5px); } .vers-voyages { margin-left: -12px; } }
+@media (min-width: 960px) { .vers-voyages { display: none; } }
+.ajouts { display: flex; flex-wrap: wrap; } .ajouts .ajout + .ajout { margin-left: 0; }
+.restos li { display: flex; align-items: flex-start; gap: 12px; padding: 14px 0; border-top: 1px solid var(--trait); } .restos li:first-child { border-top: 0; } .restos button { flex: none; } .restos .ferme .quoi > b { color: var(--sourd); } .restos .aller { margin-top: 4px; gap: 4px 16px; } .restos .aller a { padding: 6px 0; font-weight: 600; font-size: 15px; } .restos small.recoit { color: var(--vert); } .restos small.doit { color: var(--rouge); } .restos + button { width: 100%; }
+.propositions h3 { margin: 22px 0 4px; font-size: 17px; } .propositions h3 small { font-weight: 400; }
+.propositions li { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 8px 12px; padding: 14px 0; border-top: 1px solid var(--trait); } .propositions .quoi { flex: 1; min-width: 200px; } .propositions .quoi small { display: block; } .propositions small.doit { color: var(--rouge); } .propositions .choix { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+.lent { animation: attendre 0s 5s both; } @keyframes attendre { from { visibility: hidden; } to { visibility: visible; } }

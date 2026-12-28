@@ -1,4 +1,4 @@
--- 1/3. Tables et automatismes. À coller dans Supabase > SQL Editor, puis « Run ». Une seule fois.
+-- 1/4. Tables et automatismes. À coller dans Supabase > SQL Editor, puis « Run ». Une seule fois.
 create schema if not exists interne;
 revoke all on schema interne from public;
 

@@ -90,7 +90,7 @@ export function creerSynchro({ base, serveur, changer = () => {}, dire = () => {
     const prets = new Set((await base.tout('reglages')).filter(r => r.id.startsWith('horsligne:') && r.valeur).map(r => r.id.slice(10)));
     if (!prets.size) return;
     const la = new Set(await base.cles('fichiers'));
-    for (const d of await base.tout('documents')) if (prets.has(d.voyage) && !d.local && !d.supprime_a && !la.has(d.id)) await telecharger(d);
+    for (const d of await base.tout('documents')) if (prets.has(d.voyage) && !d.a_trier && !d.local && !d.supprime_a && !la.has(d.id)) await telecharger(d);
   }
   async function telecharger(d) {
     const f = { id: d.id, type: d.type, octets: await serveur.lireFichier(d.voyage, d.id) };

@@ -1,4 +1,4 @@
--- 3/3. Vérifie les droits avec des personnes fictives, puis annule tout. Peut être relancé à tout moment.
+-- Dernier fichier, à exécuter après version-2.sql. Vérifie les droits avec des personnes fictives, puis annule tout. Peut être relancé à tout moment.
 -- Une erreur rouge « ECHEC : … » veut dire qu'il ne faut PAS utiliser l'application avant correction.
 begin;
 create function pg_temp.moi(p uuid) returns void language sql as $$
@@ -19,6 +19,7 @@ do $test$
 declare
   a uuid := gen_random_uuid(); b uuid := gen_random_uuid(); c uuid := gen_random_uuid(); d uuid := gen_random_uuid();
   v uuid := gen_random_uuid(); v2 uuid := gen_random_uuid(); act uuid := gen_random_uuid(); r2 uuid := gen_random_uuid(); doc uuid := gen_random_uuid();
+  dep uuid := gen_random_uuid(); bag uuid := gen_random_uuid(); cap uuid := gen_random_uuid();
   groupe text; code_e text; code_l text; vieux text; ver bigint; qui uuid;
 begin
   select valeur into groupe from interne.reglages where cle = 'code_groupe';
@@ -37,8 +38,11 @@ begin
   perform pg_temp.exiger((select count(*) = 1 from public.voyages where id = v), 'le créateur voit son voyage');
   insert into public.activites (id, voyage, titre, jour) values (act, v, 'Musée', '2030-01-02');
   insert into public.documents (id, voyage, nom, type, taille) values (doc, v, 'billet.pdf', 'application/pdf', 100);
+  insert into public.documents (id, voyage, nom, type, taille, a_trier) values (cap, v, 'Capture 1', 'image/png', 100, true);
   insert into storage.objects (bucket_id, name) values ('documents', v || '/' || doc);
   perform pg_temp.interdit(format('insert into public.voyages (id, titre, debut, fin, proprietaire) values (%L, ''X'', ''2030-01-01'', ''2030-01-02'', %L)', gen_random_uuid(), b), 'créer un voyage au nom d''un autre');
+  insert into public.depenses (id, voyage, titre, montant, devise, taux, jour, categorie, payeur, parts) values (dep, v, 'Dîner', 42.5, 'EUR', 1, '2030-01-02', 'repas', '*', '{*,+Zoé}');
+  insert into public.bagages (id, voyage, titre, categorie) values (bag, v, 'Adaptateur', 'appareils');
   code_e := public.creer_invitation(v, 'editeur');
   code_l := public.creer_invitation(v, 'lecteur');
   perform pg_temp.interdit(format('select public.creer_invitation(%L, ''proprietaire'')', v), 'inviter un second créateur');
@@ -50,6 +54,8 @@ begin
   perform pg_temp.exiger((select count(*) = 0 from public.activites where voyage = v), 'un étranger ne voit pas les activités');
   perform pg_temp.exiger((select count(*) = 0 from public.documents where voyage = v), 'un étranger ne voit pas les documents');
   perform pg_temp.exiger((select count(*) = 0 from public.membres where voyage = v), 'un étranger ne voit pas les membres');
+  perform pg_temp.exiger((select count(*) = 0 from public.depenses where voyage = v), 'un étranger ne voit pas les dépenses');
+  perform pg_temp.exiger((select count(*) = 0 from public.bagages where voyage = v), 'un étranger ne voit pas les bagages');
   perform pg_temp.exiger((select count(*) = 0 from public.profils where id in (a, b, c)), 'un étranger ne voit pas les profils');
   perform pg_temp.exiger((select count(*) = 0 from storage.objects where name like v || '/%'), 'un étranger ne voit pas les fichiers');
   perform pg_temp.interdit(format('insert into public.activites (id, voyage, titre) values (%L, %L, ''X'')', gen_random_uuid(), v), 'un étranger ajoute une activité');
@@ -66,6 +72,10 @@ begin
   perform pg_temp.interdit(format('update public.voyages set proprietaire = %L where id = %L', b, v), 'l''éditeur prend le voyage');
   perform pg_temp.exiger(pg_temp.lignes(format('update public.membres set role = ''lecteur'' where voyage = %L', v)) = 0, 'l''éditeur ne change pas les rôles');
   perform pg_temp.interdit(format('select public.creer_invitation(%L, ''editeur'')', v), 'l''éditeur invite');
+  perform pg_temp.exiger(pg_temp.lignes(format('update public.depenses set montant = 40 where id = %L', dep)) = 1, 'l''éditeur corrige une dépense');
+  perform pg_temp.exiger(pg_temp.lignes(format('update public.bagages set fait = true where id = %L', bag)) = 1, 'l''éditeur coche un bagage');
+  perform pg_temp.exiger(pg_temp.lignes(format('update public.documents set lecture = ''[{"titre":"Musée"}]'' where id = %L', cap)) = 1, 'l''éditeur enregistre la lecture d''une capture');
+  perform pg_temp.interdit(format('update public.documents set lecture = ''{}'' where id = %L', cap), 'une lecture qui n''est pas une liste');
   insert into public.voyages (id, titre, debut, fin) values (v2, 'Voyage de b', '2030-01-01', '2030-01-05');
   insert into public.reservations (id, voyage, type, titre, debut) values (r2, v2, 'hotel', 'Hôtel', '2030-01-01');
   perform pg_temp.interdit(format('update public.documents set reservation = %L where id = %L', r2, doc), 'rattacher un document à un autre voyage');
@@ -80,6 +90,10 @@ begin
   perform pg_temp.interdit(format('insert into public.activites (id, voyage, titre) values (%L, %L, ''X'')', gen_random_uuid(), v), 'le lecteur ajoute');
   perform pg_temp.interdit(format('insert into storage.objects (bucket_id, name) values (''documents'', %L)', v || '/' || gen_random_uuid()), 'le lecteur dépose un fichier');
   perform pg_temp.exiger(pg_temp.lignes(format('update public.membres set role = ''editeur'' where profil = %L', c)) = 0, 'le lecteur ne se promeut pas');
+  perform pg_temp.exiger(pg_temp.lignes(format('update public.documents set lecture = null where id = %L', cap)) = 0, 'le lecteur ne trie pas les captures');
+  perform pg_temp.exiger((select montant = 40 from public.depenses where id = dep), 'le lecteur voit les dépenses');
+  perform pg_temp.exiger(pg_temp.lignes(format('update public.depenses set montant = 1 where id = %L', dep)) = 0, 'le lecteur ne modifie pas une dépense');
+  perform pg_temp.exiger(pg_temp.lignes(format('update public.bagages set fait = false where id = %L', bag)) = 0, 'le lecteur ne coche pas');
 
   perform pg_temp.moi(a);
   select version into ver from public.voyages where id = v;
@@ -109,6 +123,7 @@ begin
   set local role anon;
   perform pg_temp.interdit('select * from public.voyages', 'lire sans compte');
   perform pg_temp.interdit('select public.rejoindre(''AAAABBBBCCCC'')', 'rejoindre sans compte');
+  perform pg_temp.interdit('select * from public.depenses', 'lire les dépenses sans compte');
   perform pg_temp.exiger(public.eveil() = 1, 'signe de vie');
   reset role;
 end $test$;

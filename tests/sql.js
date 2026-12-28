@@ -20,6 +20,9 @@ export async function testerSql(ok) {
   const r = await pg.exec(await sql('droits.sql'));
   const code = r.at(-1).rows[0].code_de_groupe;
   ok('SQL : code de groupe à 12 signes', /^[A-HJ-NP-Z2-9]{12}$/.test(code), code);
+  await pg.exec("insert into auth.users values (gen_random_uuid(), 'x', json_build_object('prenom', 'Avant', 'code_groupe', '" + code + "')); insert into public.voyages (id, proprietaire, titre, debut, fin) select gen_random_uuid(), id, 'Voyage déjà là', '2030-01-01', '2030-01-02' from public.profils");
+  await pg.exec(await sql('version-2.sql'));
+  ok('SQL : le voyage existant est conservé', (await pg.query('select devise from public.voyages')).rows[0]?.devise === 'EUR');
   try { const t = await pg.exec(await sql('test-droits.sql')); ok('SQL : ' + t.at(-1).rows[0].resultat, true); }
   catch (e) { ok('SQL : droits', false, e.message + ' ' + (e.where || '')); }
   // Le test doit savoir échouer : on ouvre une brèche et on vérifie qu'elle est vue.

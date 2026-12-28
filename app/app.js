@@ -8,10 +8,14 @@ import { ecranVoyages, ecranRejoindre } from './ecrans/voyages.js';
 import { ecranItineraire, enDeplacement } from './ecrans/itineraire.js';
 import { ecranCarte, poserCarte } from './ecrans/carte.js';
 import { ecranDocuments } from './ecrans/documents.js';
+import { ecranDepenses } from './ecrans/depenses.js';
+import { ecranBagages } from './ecrans/bagages.js';
+import { ecranCaptures, lireCaptures } from './ecrans/captures.js';
 import { ecranVoyageurs } from './ecrans/voyageurs.js';
 import { ecranCompte } from './ecrans/compte.js';
 
-const ECRANS = { itineraire: ['Itinéraire', ecranItineraire], carte: ['Carte', ecranCarte], documents: ['Documents', ecranDocuments], voyageurs: ['Voyageurs', ecranVoyageurs] };
+const ECRANS = { itineraire: ['Itinéraire', ecranItineraire], carte: ['Carte', ecranCarte], documents: ['Documents', ecranDocuments], depenses: ['Dépenses', ecranDepenses], bagages: ['Bagages', ecranBagages], voyageurs: ['Voyageurs', ecranVoyageurs] };
+const CAPTURES = ['Captures', ecranCaptures]; // ouvert depuis l'itinéraire, hors du menu
 const large = matchMedia('(min-width: 960px)');
 let affiche = '';
 
@@ -22,15 +26,15 @@ export function dessiner() {
   const vue = $('vue');
   // Une mise à jour venue d'un autre appareil ne doit pas faire perdre sa place au clavier.
   const actif = cle === affiche && vue.contains(document.activeElement) && document.activeElement !== vue ? document.activeElement : null;
-  const nomDe = e => e.tagName + (e.getAttribute('aria-label') || e.textContent), rangDe = e => [...vue.querySelectorAll('button, a, select, summary')].filter(x => nomDe(x) === nomDe(e)).indexOf(e);
+  const nomDe = e => e.tagName + (e.getAttribute('aria-label') || e.textContent), rangDe = e => [...vue.querySelectorAll('button, a, select, summary, input')].filter(x => nomDe(x) === nomDe(e)).indexOf(e);
   const place = actif && [nomDe(actif), rangDe(actif)], ouverts = cle === affiche && !!vue.querySelector('details[open]');
   document.body.classList.toggle('dans-voyage', !!c);
   vue.classList.toggle('arrivee', cle !== affiche);
   if (c) {
-    const e = ECRANS[onglet] || ECRANS.itineraire;
+    const e = onglet === 'captures' ? CAPTURES : ECRANS[onglet] || ECRANS.itineraire;
     document.title = `${c.v.titre} – ${e[0]}`;
     $('menu').replaceChildren(h('a', { href: '#/', className: 'accueil' }, icone('retour'), h('span', {}, 'Voyages')), ...Object.entries(ECRANS).map(([k, [nom]]) => h('a', { href: `#/v/${id}/${k}`, 'aria-current': ECRANS[k] === e ? 'page' : null }, icone(k), h('span', {}, nom))));
-    vue.replaceChildren(...[e[1](c)].flat().filter(Boolean));
+    vue.replaceChildren(...[e[1](c)].flat(Infinity).filter(Boolean));
     // Grand écran : la carte reste à côté de l'itinéraire.
     const cote = large.matches && e === ECRANS.itineraire;
     $('cote').hidden = !cote;
@@ -38,15 +42,16 @@ export function dessiner() {
   } else {
     $('menu').replaceChildren(); $('cote').hidden = true;
     document.title = 'Voyages';
-    vue.replaceChildren(...[zone === 'compte' ? ecranCompte() : zone === 'rejoindre' ? ecranRejoindre(id) : ecranVoyages(zone === 'v')].flat().filter(Boolean));
+    vue.replaceChildren(...[zone === 'compte' ? ecranCompte() : zone === 'rejoindre' ? ecranRejoindre(id) : ecranVoyages(zone === 'v')].flat(Infinity).filter(Boolean));
   }
   if (cle !== affiche) { affiche = cle; vue.focus({ preventScroll: true }); }
   if (ouverts) vue.querySelectorAll('details').forEach(d => { d.open = true; });
-  if (place) [...vue.querySelectorAll('button, a, select, summary')].filter(e => nomDe(e) === place[0])[place[1]]?.focus({ preventScroll: true });
+  if (place) [...vue.querySelectorAll('button, a, select, summary, input')].filter(e => nomDe(e) === place[0])[place[1]]?.focus({ preventScroll: true });
   scrollTo(0, defilement);
 }
 let demande;
-export const actualiser = async () => { await relire(); cancelAnimationFrame(demande); dessiner(); };
+export const actualiser = async () => { await relire(); cancelAnimationFrame(demande); dessiner(); lireCaptures(); };
+app.actualiser = actualiser;
 
 const demarrer = tenter(async () => {
   try { app.base = await ouvrir(); }

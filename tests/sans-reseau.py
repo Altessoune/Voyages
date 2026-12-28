@@ -26,4 +26,7 @@ with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profil:
       const r=[...document.querySelectorAll('.pages canvas')].map(c=>c.width).join(); document.querySelector('#visionneuse').close(); await pause(300);
       document.querySelector('.recto').click(); await pause(400); document.querySelector('#dialogue [name=note]').value='Écrit sans réseau'; document.querySelector('#dialogue .principal').click(); await pause(600);
       return 'pages PDF : ' + r + ' | ' + document.querySelector('.billet .note')?.textContent"""))
+    print(n.js("""const pause=ms=>new Promise(r=>setTimeout(r,ms)), b=t=>[...document.querySelectorAll('button')].find(x=>x.textContent.trim().startsWith(t)), D=document.querySelector('#dialogue');
+      location.hash = location.hash.replace('documents','depenses'); await pause(500); b('Ajouter une dépense').click(); await pause(400); D.querySelector('[name=titre]').value='Café'; D.querySelector('[name=montant]').value='3,20'; D.querySelector('.pied .principal').click(); await pause(600);
+      const r=['dépense : ' + document.querySelector('.somme strong').textContent]; location.hash = location.hash.replace('depenses','bagages'); await pause(400); b('Partir').click(); await pause(700); r.push('bagages : ' + document.querySelectorAll('.rayon li').length); return r.join(' | ')"""))
     n.fermer()

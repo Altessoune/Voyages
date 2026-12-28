@@ -1,7 +1,8 @@
 // Imite serveur.js en mémoire, avec les mêmes droits. Un « monde » est partagé par plusieurs appareils.
 const faute = (genre, message) => Object.assign(new Error(message), { genre });
+import { CONTENU } from '/app/db.js';
 const copie = x => structuredClone(x);
-export const creerMonde = () => ({ comptes: [], voyages: [], membres: [], etapes: [], activites: [], reservations: [], documents: [], fichiers: {}, invitations: [], ecoutes: [] });
+export const creerMonde = () => ({ comptes: [], voyages: [], membres: [], etapes: [], activites: [], reservations: [], documents: [], depenses: [], bagages: [], fichiers: {}, invitations: [], ecoutes: [] });
 export function fauxServeur(monde, moi = null) {
   const s = { coupe: false, moi, journal: [] };
   const reseau = async () => { await 0; if (s.coupe) throw faute('reseau', 'pas de connexion'); if (!s.moi) throw faute('session', 'reconnectez-vous'); };
@@ -21,14 +22,13 @@ export function fauxServeur(monde, moi = null) {
     async contenu(id) {
       await reseau();
       const l = t => copie(monde[t].filter(x => x.voyage === id && !x.supprime_a)), membres = l('membres');
-      return { etapes: l('etapes'), activites: l('activites'), reservations: l('reservations'), documents: l('documents'), membres, profils: monde.comptes.filter(c => membres.some(m => m.profil === c.id)).map(c => ({ id: c.id, prenom: c.prenom })) };
+      return { ...Object.fromEntries(CONTENU.map(t => [t, l(t)])), membres, profils: monde.comptes.filter(c => membres.some(m => m.profil === c.id)).map(c => ({ id: c.id, prenom: c.prenom })) };
     },
     async creer(table, l) {
       await reseau(); s.journal.push(['creer', table, copie(l)]);
-      if (table !== 'voyages' && !ecrit(l.voyage)) throw refus();
       const deja = monde[table].find(x => x.id === l.id);
       if (deja) Object.assign(deja, l);
-      else if (table === 'voyages') { monde.voyages.push({ version: 1, supprime_a: null, ...copie(l), proprietaire: s.moi.id }); monde.membres.push({ id: crypto.randomUUID(), voyage: l.id, profil: s.moi.id, role: 'proprietaire' }); }
+      else if (table === 'voyages') { monde.voyages.push({ version: 1, supprime_a: null, devise: 'EUR', budget: null, autres: [], ...copie(l), proprietaire: s.moi.id }); monde.membres.push({ id: crypto.randomUUID(), voyage: l.id, profil: s.moi.id, role: 'proprietaire' }); }
       else monde[table].push({ supprime_a: null, ...copie(l) });
       toucher(table === 'voyages' ? l.id : l.voyage);
       if (s.apresCreer) { const f = s.apresCreer; s.apresCreer = null; f(); }

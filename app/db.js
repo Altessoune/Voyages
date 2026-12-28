@@ -1,11 +1,15 @@
 // Stockage de l'appareil. Tout ce qu'affiche l'application vient d'ici, avec ou sans réseau.
 // file : modifications à envoyer { n, table, id, voyage, creer, champs } ; fichiers : { id, octets, type }
-export const TABLES = ['voyages', 'membres', 'profils', 'etapes', 'activites', 'reservations', 'documents'];
-export const CONTENU = ['etapes', 'activites', 'reservations', 'documents'];
+export const CONTENU = ['etapes', 'activites', 'reservations', 'documents', 'depenses', 'bagages'];
+export const TABLES = ['voyages', 'membres', 'profils', ...CONTENU];
 const MAGASINS = [...TABLES, 'fichiers', 'reglages', 'file'];
 export const ouvrir = (nom = 'voyages') => new Promise((ok, ko) => {
-  const r = indexedDB.open(nom, 1);
-  r.onupgradeneeded = () => MAGASINS.forEach(m => r.result.createObjectStore(m, m === 'file' ? { keyPath: 'n', autoIncrement: true } : { keyPath: 'id' }));
+  const r = indexedDB.open(nom, 2);
+  r.onupgradeneeded = () => {
+    MAGASINS.filter(m => !r.result.objectStoreNames.contains(m)).forEach(m => r.result.createObjectStore(m, m === 'file' ? { keyPath: 'n', autoIncrement: true } : { keyPath: 'id' }));
+    // Nouvelles rubriques : chaque voyage est relu en entier à la prochaine connexion.
+    r.transaction.objectStore('reglages').delete(IDBKeyRange.bound('version:', 'version:\uffff'));
+  };
   r.onerror = () => ko(r.error);
   r.onblocked = () => ko(new Error('Fermez l’application dans les autres onglets, puis rouvrez-la.'));
   r.onsuccess = () => {

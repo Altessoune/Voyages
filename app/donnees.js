@@ -1,10 +1,12 @@
 // Toute modification passe par ici : écrite sur l'appareil et mise en file d'envoi dans la même opération.
 export const COLONNES = {
-  voyages: ['titre', 'debut', 'fin', 'note', 'supprime_a'],
+  voyages: ['titre', 'debut', 'fin', 'note', 'devise', 'budget', 'autres', 'supprime_a'],
   etapes: ['nom', 'arrivee', 'depart', 'lieu', 'lat', 'lon', 'note', 'supprime_a'],
   activites: ['titre', 'jour', 'heure', 'ordre', 'lieu', 'lat', 'lon', 'note', 'supprime_a'],
   reservations: ['type', 'titre', 'debut', 'heure_debut', 'fin', 'heure_fin', 'reference', 'lieu', 'lat', 'lon', 'note', 'supprime_a'],
-  documents: ['reservation', 'nom', 'supprime_a'],
+  documents: ['reservation', 'nom', 'lecture', 'a_trier', 'supprime_a'],
+  depenses: ['titre', 'montant', 'devise', 'taux', 'jour', 'categorie', 'payeur', 'parts', 'note', 'supprime_a'],
+  bagages: ['titre', 'categorie', 'personne', 'fait', 'ordre', 'supprime_a'],
 };
 const CREATION = { documents: ['type', 'taille'] };
 export const creerDonnees = (base, prevenir = () => {}) => {
