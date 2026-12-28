@@ -1,0 +1,17 @@
+# Signe de vie quotidien : évite la mise en veille de l'offre gratuite de Supabase.
+# GitHub peut suspendre cette tâche si le dépôt reste longtemps sans changement : onglet Actions > Éveil > Enable.
+name: Éveil
+on:
+  schedule:
+    - cron: '17 5 * * *'
+  workflow_dispatch:
+permissions: {}
+jobs:
+  eveil:
+    if: vars.SUPABASE_ADRESSE != ''
+    runs-on: ubuntu-latest
+    steps:
+      - run: curl -sS --fail-with-body --retry 3 -X POST "$ADRESSE/rest/v1/rpc/eveil" -H "apikey:$CLE" -H "Content-Type:application/json" -d '{}'
+        env:
+          ADRESSE: ${{ vars.SUPABASE_ADRESSE }}
+          CLE: ${{ vars.SUPABASE_CLE }}

@@ -1,0 +1,1 @@
+{"version":"0.0.1","configurations":[{"name":"voyages","runtimeExecutable":"python","runtimeArgs":["tests/servir.py","8097"],"port":8097}]}
