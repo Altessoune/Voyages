@@ -4,7 +4,7 @@ sys.stdout.reconfigure(encoding='utf-8')
 from pilote import Navigateur
 ICI = os.path.dirname(os.path.abspath(__file__)); nom, sortie = sys.argv[1:3]
 exe = {'edge': r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe', 'chrome': r'C:\Program Files\Google\Chrome\Application\chrome.exe'}[nom]
-port = 8098 if nom == 'edge' else 8099; url = f'http://localhost:{port}/app/'
+port = 8298 if nom == 'edge' else 8299; url = f'http://localhost:{port}/app/'
 serveur = subprocess.Popen([sys.executable, os.path.join(ICI, 'servir.py'), str(port)])
 with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as profil:
     time.sleep(1); n = Navigateur(exe, profil, port + 1000)
